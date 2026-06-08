@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>MOLLY - 泡泡玛特 POP MART</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --pink: #FF85A2;
+      --pink-light: #FFB8C9;
+      --pink-dark: #E85D75;
+      --mint: #7ED6C1;
+      --mint-light: #A8E6CF;
+      --gold: #FFD700;
+      --gold-light: #FFE066;
+      --text: #2D2D2D;
+      --text-light: #666;
+      --bg: #FFF5F7;
+      --white: #FFFFFF;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ===== 加载动画 ===== */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.8s ease, visibility 0.8s;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; }
+
+    .blind-box {
+      width: 120px;
+      height: 120px;
+      background: linear-gradient(135deg, var(--pink) 0%, var(--pink-dark) 100%);
+      border-radius: 20px;
+      position: relative;
+      animation: boxShake 1.5s ease-in-out infinite;
+      box-shadow: 0 20px 40px rgba(255,133,162,0.3);
+    }
+    .blind-box::before {
+      content: '?';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 56px;
+      font-weight: 900;
+      color: var(--white);
+      text-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .blind-box::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 10%;
+      width: 80%;
+      height: 16px;
+      background: linear-gradient(90deg, transparent, rgba(0,0,0,0.08), transparent);
+      border-radius: 50%;
+      animation: shadowPulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes boxShake {
+      0%, 100% { transform: rotate(-5deg) translateY(0); }
+      25% { transform: rotate(5deg) translateY(-8px); }
+      50% { transform: rotate(-3deg) translateY(-4px); }
+      75% { transform: rotate(3deg) translateY(-6px); }
+    }
+    @keyframes shadowPulse {
+      0%, 100% { transform: scale(1); opacity: 0.6; }
+      50% { transform: scale(0.85); opacity: 0.3; }
+    }
+
+    .loader-text {
+      margin-top: 32px;
+      font-size: 14px;
+      color: var(--text-light);
+      letter-spacing: 4px;
+    }
+    .loader-dots::after {
+      content: '';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0% { content: ''; }
+      25% { content: '.'; }
+      50% { content: '..'; }
+      75% { content: '...'; }
+    }
+
+    /* ===== 浮动粒子 ===== */
+    .particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.4;
+      animation: floatUp linear infinite;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(100vh) scale(0); opacity: 0; }
+      10% { opacity: 0.4; }
+      90% { opacity: 0.4; }
+      100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+    }
+
+    /* ===== 通用区块 ===== */
+    .section {
+      position: relative;
+      z-index: 2;
+      padding: 60px 24px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .fade-in {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ===== HERO ===== */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 24px;
+      background: radial-gradient(ellipse at 50% 30%, var(--pink-light) 0%, var(--bg) 60%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-badges {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .badge {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 1px;
+    }
+    .badge-pink { background: var(--pink); color: white; }
+    .badge-mint { background: var(--mint); color: white; }
+    .badge-gold { background: var(--gold); color: var(--text); }
+
+    .hero-img-wrap {
+      position: relative;
+      width: 260px;
+      height: 320px;
+      margin: 20px 0;
+    }
+    .hero-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 20px 40px rgba(0,0,0,0.12));
+      animation: mollyFloat 4s ease-in-out infinite;
+      position: relative;
+      z-index: 2;
+    }
+    .hero-img-ring {
+      position: absolute;
+      inset: -20px;
+      border: 2px dashed var(--pink-light);
+      border-radius: 50%;
+      animation: ringSpin 20s linear infinite;
+    }
+    .hero-img-ring:nth-child(2) {
+      inset: -40px;
+      border-color: var(--mint-light);
+      animation-direction: reverse;
+      animation-duration: 25s;
+    }
+    .hero-img-glow {
+      position: absolute;
+      inset: -60px;
+      background: radial-gradient(circle, rgba(255,133,162,0.15) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    @keyframes mollyFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-15px) rotate(1deg); }
+    }
+    @keyframes ringSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .hero h1 {
+      font-size: 42px;
+      font-weight: 900;
+      color: var(--text);
+      letter-spacing: 8px;
+      margin-bottom: 4px;
+    }
+    .hero .brand-sub {
+      font-size: 13px;
+      color: var(--text-light);
+      letter-spacing: 6px;
+      margin-bottom: 12px;
+    }
+    .hero .tagline {
+      font-size: 15px;
+      color: var(--pink-dark);
+      font-weight: 500;
+      letter-spacing: 2px;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-light);
+      font-size: 11px;
+      letter-spacing: 2px;
+      animation: bounce 2s ease-in-out infinite;
+    }
+    .scroll-line {
+      width: 1px;
+      height: 30px;
+      background: linear-gradient(to bottom, var(--pink), transparent);
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(8px); }
+    }
+
+    /* ===== 品牌故事 ===== */
+    .story {
+      background: var(--white);
+      border-radius: 32px 32px 0 0;
+      margin-top: -30px;
+      position: relative;
+    }
+    .story::before {
+      content: '';
+      position: absolute;
+      top: -60px;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: var(--white);
+      border-radius: 32px 32px 0 0;
+    }
+
+    .section-label {
+      display: inline-block;
+      padding: 6px 16px;
+      background: var(--pink);
+      color: white;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+    }
+
+    .story h2 {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+    .story h2 span { color: var(--pink-dark); }
+
+    .story p {
+      font-size: 14px;
+      line-height: 2;
+      color: var(--text-light);
+      margin-bottom: 12px;
+    }
+
+    .feature-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 28px;
+    }
+    .f-card {
+      background: var(--bg);
+      border-radius: 20px;
+      padding: 20px 14px;
+      text-align: center;
+      transition: transform 0.3s;
+    }
+    .f-card:active { transform: scale(0.96); }
+    .f-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+    .f-card h4 {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .f-card p {
+      font-size: 11px;
+      color: var(--text-light);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    /* ===== 画家MOLLY ===== */
+    .artist {
+      background: linear-gradient(180deg, var(--white) 0%, var(--bg) 100%);
+    }
+
+    .artist-showcase {
+      background: var(--white);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 10px 40px rgba(255,133,162,0.1);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .artist-showcase::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: conic-gradient(from 0deg, transparent, rgba(255,133,162,0.03), transparent);
+      animation: rotateGlow 8s linear infinite;
+    }
+    @keyframes rotateGlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .artist-img {
+      width: 200px;
+      height: 250px;
+      object-fit: contain;
+      filter: drop-shadow(0 15px 30px rgba(0,0,0,0.1));
+      position: relative;
+      z-index: 1;
+    }
+
+    .artist-name {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 16px;
+      position: relative;
+      z-index: 1;
+    }
+    .artist-name span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-light);
+      font-weight: 400;
+      margin-top: 4px;
+      letter-spacing: 2px;
+    }
+
+    .artist-details {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: var(--bg);
+      border-radius: 14px;
+      font-size: 13px;
+    }
+    .detail-row .label { color: var(--text-light); }
+    .detail-row .value { font-weight: 600; color: var(--text); }
+
+    .palette {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+      position: relative;
+      z-index: 1;
+    }
+    .palette-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid white;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    /* ===== 盲盒文化 ===== */
+    .blindbox {
+      background: var(--bg);
+    }
+
+    .blindbox h2 {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .blindbox .sub {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-light);
+      margin-bottom: 28px;
+    }
+
+    .series-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .series-card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 20px 14px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+      transition: transform 0.3s, box-shadow 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .series-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--pink), var(--mint), var(--gold));
+    }
+    .series-card:active { transform: scale(0.96); }
+
+    .series-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      background: var(--bg);
+    }
+    .series-card h4 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .series-card p {
+      font-size: 11px;
+      color: var(--text-light);
+      line-height: 1.5;
+    }
+    .series-tag {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 10px;
+      background: var(--pink-light);
+      color: var(--pink-dark);
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    /* ===== 数据展示 ===== */
+    .stats {
+      background: var(--white);
+      display: flex;
+      justify-content: space-around;
+      padding: 36px 24px;
+      border-radius: 0;
+    }
+    .stat-item { text-align: center; }
+    .stat-num {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--pink-dark);
+      line-height: 1;
+    }
+    .stat-num span {
+      font-size: 16px;
+      font-weight: 500;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-light);
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+
+    /* ===== CTA ===== */
+    .cta {
+      background: linear-gradient(135deg, var(--pink) 0%, var(--pink-dark) 100%);
+      text-align: center;
+      color: white;
+      border-radius: 32px 32px 0 0;
+      padding: 50px 24px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .cta::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .cta h2 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      position: relative;
+    }
+    .cta p {
+      font-size: 13px;
+      opacity: 0.85;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 14px 44px;
+      background: white;
+      color: var(--pink-dark);
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 30px;
+      text-decoration: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+      letter-spacing: 2px;
+    }
+    .btn:active {
+      transform: scale(0.96);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .social-links {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 28px;
+      position: relative;
+    }
+    .social {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: background 0.3s;
+    }
+    .social:active { background: rgba(255,255,255,0.3); }
+
+    .footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 11px;
+      color: var(--text-light);
+      background: var(--bg);
+    }
+
+    /* ===== 盲盒弹窗 ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.4s;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .modal {
+      background: white;
+      border-radius: 28px;
+      padding: 32px 28px;
+      width: 82%;
+      max-width: 340px;
+      text-align: center;
+      transform: scale(0.8) translateY(20px);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .modal-overlay.open .modal {
+      transform: scale(1) translateY(0);
+    }
+    .modal-box {
+      width: 100px;
+      height: 100px;
+      margin: 0 auto 20px;
+      background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      animation: boxShake 1s ease-in-out;
+    }
+    .modal h3 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .modal p {
+      font-size: 13px;
+      color: var(--text-light);
+      margin-bottom: 20px;
+    }
+    .modal-close {
+      padding: 10px 32px;
+      background: var(--bg);
+      border: none;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 加载页 -->
+  <div id="loader">
+    <div class="blind-box"></div>
+    <div class="loader-text">正在开启盲盒<span class="loader-dots"></span></div>
+  </div>
+
+  <!-- 浮动粒子 -->
+  <div class="particles" id="particles"></div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badges">
+      <span class="badge badge-pink">POP MART</span>
+      <span class="badge badge-mint">设计师玩具</span>
+      <span class="badge badge-gold">艺术家联名</span>
+    </div>
+
+    <div class="hero-img-wrap">
+      <div class="hero-img-glow"></div>
+      <div class="hero-img-ring"></div>
+      <div class="hero-img-ring"></div>
+      <img src="molly.jpg" alt="MOLLY 画家" class="hero-img">
+    </div>
+
+    <h1>MOLLY</h1>
+    <div class="brand-sub">POP MART · 泡泡玛特</div>
+    <div class="tagline">让艺术触手可及</div>
+
+    <div class="scroll-hint">
+      <span>向下探索</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- 品牌故事 -->
+  <section class="section story">
+    <div class="fade-in">
+      <span class="section-label">品牌故事</span>
+      <h2>一个关于<span>热爱与想象</span>的故事</h2>
+      <p>MOLLY 诞生于香港艺术家 Kenny Wong 的笔下，以标志性的碧绿色大眼睛、金色卷发和俏皮嘟嘴，成为全球潮玩文化的象征。</p>
+      <p>每一款 MOLLY 都是限量艺术品，从经典形象到艺术家联名，从盲盒惊喜到收藏级大娃，她用独特的艺术语言，连接着每一个热爱生活的灵魂。</p>
+
+      <div class="feature-cards">
+        <div class="f-card">
+          <div class="f-icon" style="background:#FFF0F3;">👁️</div>
+          <h4>标志性大眼</h4>
+          <p>碧绿眼眸<br>充满好奇</p>
+        </div>
+        <div class="f-card">
+          <div class="f-icon" style="background:#E8F8F0;">🎨</div>
+          <h4>艺术家基因</h4>
+          <p>Kenny Wong<br>原创设计</p>
+        </div>
+        <div class="f-card">
+          <div class="f-icon" style="background:#FFF9E6;">🎁</div>
+          <h4>盲盒惊喜</h4>
+          <p>未知期待<br>收集乐趣</p>
+        </div>
+        <div class="f-card">
+          <div class="f-icon" style="background:#F0F0FF;">💎</div>
+          <h4>限量收藏</h4>
+          <p>稀缺价值<br>潮流资产</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 画家MOLLY -->
+  <section class="section artist">
+    <div class="fade-in">
+      <span class="section-label">经典形象</span>
+      <h2 style="font-size:26px; font-weight:700; margin-bottom:20px;">画家 <span style="color:var(--pink-dark);">MOLLY</span></h2>
+
+      <div class="artist-showcase">
+        <img src="molly.jpg" alt="画家MOLLY" class="artist-img">
+        <div class="artist-name">
+          Artist Molly
+          <span>ART COLLECTION SERIES</span>
+        </div>
+
+        <div class="palette">
+          <div class="palette-dot" style="background:#4ECDC4;" title="贝雷帽薄荷绿"></div>
+          <div class="palette-dot" style="background:#FFE66D;" title="经典金发"></div>
+          <div class="palette-dot" style="background:#FF6B6B;" title="裙摆红"></div>
+          <div class="palette-dot" style="background:#4ECDC4;" title="画笔蓝"></div>
+          <div class="palette-dot" style="background:#FFFFFF;" title="画盘白"></div>
+        </div>
+
+        <div class="artist-details">
+          <div class="detail-row">
+            <span class="label">角色设定</span>
+            <span class="value">天才小画家</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">标志性装备</span>
+            <span class="value">调色盘 + 画笔</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">风格特征</span>
+            <span class="value">法式艺术家气质</span>
+          </div>
+          <div class="detail-row">
+            <span class="label">收藏热度</span>
+            <span class="value">⭐⭐⭐⭐⭐</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 数据统计 -->
+  <section class="section stats">
+    <div class="stat-item fade-in">
+      <div class="stat-num">200<span>+</span></div>
+      <div class="stat-label">限定系列</div>
+    </div>
+    <div class="stat-item fade-in">
+      <div class="stat-num">50<span>+</span></div>
+      <div class="stat-label">艺术家联名</div>
+    </div>
+    <div class="stat-item fade-in">
+      <div class="stat-num">1000<span>万</span></div>
+      <div class="stat-label">全球粉丝</div>
+    </div>
+  </section>
+
+  <!-- 盲盒文化 -->
+  <section class="section blindbox">
+    <div class="fade-in">
+      <span class="section-label" style="display:block; text-align:center; width:fit-content; margin:0 auto 16px;">盲盒世界</span>
+      <h2>打开未知，<br>收获惊喜</h2>
+      <p class="sub">每一次拆开盲盒，都是一场与艺术的邂逅</p>
+
+      <div class="series-grid">
+        <div class="series-card" onclick="openModal()">
+          <div class="series-icon">🎨</div>
+          <h4>艺术大亨</h4>
+          <p>致敬经典艺术大师</p>
+          <span class="series-tag">热门</span>
+        </div>
+        <div class="series-card" onclick="openModal()">
+          <div class="series-icon">🌸</div>
+          <h4>花童系列</h4>
+          <p>浪漫花卉与MOLLY</p>
+          <span class="series-tag">限定</span>
+        </div>
+        <div class="series-card" onclick="openModal()">
+          <div class="series-icon">🚀</div>
+          <h4>太空旅行</h4>
+          <p>探索宇宙无限可能</p>
+          <span class="series-tag">新品</span>
+        </div>
+        <div class="series-card" onclick="openModal()">
+          <div class="series-icon">👘</div>
+          <h4>传统节气</h4>
+          <p>东方美学新诠释</p>
+          <span class="series-tag">国风</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section cta">
+    <div class="fade-in">
+      <h2>加入 MOLLY 的世界</h2>
+      <p>在泡泡玛特，每一个盲盒都藏着一个关于美的故事</p>
+      <a href="#" class="btn" onclick="openModal(); return false;">立即探索</a>
+
+      <div class="social-links">
+        <div class="social">📷</div>
+        <div class="social">🎵</div>
+        <div class="social">💬</div>
+        <div class="social">🛒</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    © 2026 POP MART 泡泡玛特 · All Rights Reserved
+  </div>
+
+  <!-- 盲盒弹窗 -->
+  <div class="modal-overlay" id="modal" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-box">🎁</div>
+      <h3>惊喜即将揭晓</h3>
+      <p>下载泡泡玛特APP，开启你的第一个盲盒吧！</p>
+      <button class="modal-close" onclick="closeModal()">知道了</button>
+    </div>
+  </div>
+
+  <script>
+    // 加载页
+    setTimeout(() => {
+      document.getElementById('loader').classList.add('hidden');
+    }, 2000);
+
+    // 粒子生成
+    const particlesContainer = document.getElementById('particles');
+    const colors = ['#FF85A2', '#7ED6C1', '#FFD700', '#FFB8C9', '#A8E6CF'];
+    for (let i = 0; i < 20; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.left = Math.random() * 100 + '%';
+      p.style.width = p.style.height = (Math.random() * 12 + 4) + 'px';
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.animationDuration = (Math.random() * 8 + 6) + 's';
+      p.style.animationDelay = (Math.random() * 5) + 's';
+      particlesContainer.appendChild(p);
+    }
+
+    // 滚动显示动画
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+    // 弹窗
+    function openModal() {
+      document.getElementById('modal').classList.add('open');
+    }
+    function closeModal(e) {
+      if (!e || e.target === document.getElementById('modal')) {
+        document.getElementById('modal').classList.remove('open');
+      }
+    }
+
+    // 视差效果
+    document.addEventListener('scroll', () => {
+      const scrolled = window.scrollY;
+      const heroImg = document.querySelector('.hero-img');
+      if (heroImg && scrolled < window.innerHeight) {
+        heroImg.style.transform = `translateY(${scrolled * 0.15}px) rotate(${scrolled * 0.02}deg)`;
+      }
+    });
+  </script>
+
+</body>
+</html>
